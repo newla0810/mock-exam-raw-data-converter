@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>채점결과 → 가채점 양식 변환기</title>
+<title>학급별일람표 → 가채점 양식 변환기</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
@@ -77,7 +77,7 @@ table.mp{width:100%;border-collapse:collapse;font-size:12px}
 <body>
 <div class="hdr"><div class="hdr-in">
 <div class="logo">📋</div>
-<div><h1>채점결과 → 가채점 양식 변환기</h1><p>채점프로그램 엑셀의 데이터를 학년별 가채점 양식에 자동 입력합니다</p></div>
+<div><h1>학급별일람표 → 가채점 양식 변환기</h1><p>학급별일람표 엑셀 데이터를 학년별 가채점 양식에 자동 입력합니다</p></div>
 </div></div>
 
 <div class="ct">
@@ -88,9 +88,9 @@ table.mp{width:100%;border-collapse:collapse;font-size:12px}
 <div class="cd"><div class="lb">Step 1 — 가채점 양식 (.xlsx)</div>
 <input type="file" id="formInput" accept=".xlsx" hidden onchange="onForm(event)">
 <button class="ub" id="formBtn" onclick="document.getElementById('formInput').click()">📁 가채점 양식 업로드</button></div>
-<div class="cd"><div class="lb">Step 2 — 채점결과 (복수 선택)</div>
+<div class="cd"><div class="lb">Step 2 — 학급별일람표 (복수 선택)</div>
 <input type="file" id="resultInput" accept=".xls,.xlsx" multiple hidden onchange="onResult(event)">
-<button class="ub" id="resultBtn" onclick="document.getElementById('resultInput').click()">📄 채점결과 엑셀 업로드</button></div>
+<button class="ub" id="resultBtn" onclick="document.getElementById('resultInput').click()">📄 학급별일람표 엑셀 업로드</button></div>
 </div>
 
 <div class="mp-wrap" id="mpWrap" style="display:none">
@@ -103,7 +103,7 @@ table.mp{width:100%;border-collapse:collapse;font-size:12px}
 </div>
 </div>
 <div class="mp-meta">
-<span class="icon">💡</span><strong>채점결과 파일의 어느 열에서 정보를 가져올지 정확하게 선택해주세요.</strong><br>
+<span class="icon">💡</span><strong>학급별일람표 파일의 어느 열에서 정보를 가져올지 정확하게 선택해주세요.</strong><br>
 드롭다운에 표시되는 예시 값은 <strong id="mpPrevFn">-</strong>의 첫 학생 기준입니다.<br>
 매핑하지 않은 열·다른 시트·수식·서식은 모두 가채점 양식 원본 그대로 보존됩니다.
 </div>
@@ -132,12 +132,12 @@ table.mp{width:100%;border-collapse:collapse;font-size:12px}
 </div>
 <div class="mp-class">
 <strong>📌 C열 반:</strong>
-<span class="auto-info">채점결과 파일명에서 자동으로 추출되어 모든 학생 행에 입력됩니다. (파일명에 "N반" 형식이 있어야 함)</span>
+<span class="auto-info">학급별일람표 파일명에서 자동으로 추출되어 모든 학생 행에 입력됩니다. (파일명에 "N반" 형식이 있어야 함)</span>
 </div>
 <div class="mp-files" id="mpFiles"></div>
 <div class="mp-table-wrap">
 <table class="mp"><thead>
-<tr><th>가채점 양식 열</th><th>가채점 양식 헤더</th><th></th><th>채점결과 파일에서 가져올 열</th></tr>
+<tr><th>가채점 양식 열</th><th>가채점 양식 헤더</th><th></th><th>학급별일람표 파일에서 가져올 열</th></tr>
 </thead><tbody id="mpBody"></tbody></table>
 </div>
 </div>
@@ -160,7 +160,7 @@ table.mp{width:100%;border-collapse:collapse;font-size:12px}
 <strong>보존:</strong> 매핑하지 않은 셀·다른 시트·ArrayFormula·VLOOKUP·서식 모두 가채점 양식 원본 그대로 유지됩니다
 </div>
 
-<div class="ft">보문고등학교 교육연구부 · 채점결과 → 가채점 양식 변환기</div>
+<div class="ft">보문고등학교 교육연구부 · 학급별일람표 → 가채점 양식 변환기</div>
 </div>
 
 <script>
