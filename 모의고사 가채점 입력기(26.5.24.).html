@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채점결과 → 가채점 양식 변환기</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Pretendard','Noto Sans KR',sans-serif;background:#eef1f5;color:#2c3e50;min-height:100vh}
+.hdr{background:linear-gradient(135deg,#2c3e6b 0%,#3a5088 100%);padding:24px 32px;color:#fff}
+.hdr-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.logo{width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.hdr h1{font-size:19px;font-weight:700}
+.hdr p{font-size:12px;color:rgba(255,255,255,.7);margin-top:2px}
+.ct{max-width:1200px;margin:0 auto;padding:24px 28px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:800px){.g2{grid-template-columns:1fr}}
+.cd{background:#fff;border:1px solid #dde3ec;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.lb{font-size:10px;color:#8896a8;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;font-weight:600}
+.ub{width:100%;padding:14px;border-radius:8px;cursor:pointer;font-size:13px;transition:all .15s;font-family:inherit;border:2px dashed #cdd5e0;background:#f9fafc;color:#8896a8;text-align:center}
+.ub:hover{border-color:#9aa8bb;background:#f0f3f8}
+.ub.ok{border:2px solid #5cb85c;background:#f0faf0;color:#3a7d3a}
+.ar{display:flex;gap:12px;margin-bottom:18px;align-items:center;flex-wrap:wrap}
+.ab{padding:11px 28px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;font-family:inherit}
+.ab.p{background:linear-gradient(135deg,#3a5088,#4a6aaf);color:#fff;box-shadow:0 3px 10px rgba(58,80,136,.2)}
+.ab.p:hover:not(:disabled){box-shadow:0 4px 14px rgba(58,80,136,.35)}
+.ab.s{background:#f5f7fa;color:#5a6e85;border:1px solid #dde3ec}
+.ab.s:hover{background:#eef1f5}
+.ab:disabled{background:#d5dbe5!important;color:#a0aab8!important;box-shadow:none!important;cursor:not-allowed}
+.mp-wrap{background:#fff;border:1px solid #dde3ec;border-radius:12px;overflow:hidden;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.mp-head{padding:14px 18px;border-bottom:1px solid #e8ecf2;display:flex;justify-content:space-between;align-items:center;background:#f9fafc;gap:12px;flex-wrap:wrap}
+.mp-head h3{font-size:14px;font-weight:700;color:#2c3e50}
+.mp-head .opts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mp-head .chk{display:flex;align-items:center;gap:5px;font-size:11px;color:#5a6e85;cursor:pointer;user-select:none}
+.mp-meta{padding:12px 18px;background:#f0f7ff;border-bottom:1px solid #d4e3f7;font-size:12px;color:#3a4a5c;line-height:1.7}
+.mp-meta strong{color:#2c3e50;font-weight:600}
+.mp-meta .icon{display:inline-block;margin-right:4px}
+.mp-files{padding:10px 18px;background:#f9fafc;border-bottom:1px solid #e8ecf2;font-size:11px;color:#7a8a9e;line-height:1.9}
+.mp-exam{padding:14px 18px;background:#fffef0;border-bottom:1px solid #f0e8c0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#5a4500}
+.mp-exam strong{color:#5a4500;font-weight:600}
+.mp-exam select{padding:6px 10px;border:1px solid #e0d4a0;border-radius:6px;background:#fff;font-family:inherit;font-size:12px;color:#3a4a5c;cursor:pointer;min-width:200px}
+.mp-exam select:focus{outline:none;border-color:#c9a800}
+.mp-exam .ex-prev{color:#a09060;font-family:'Courier New',monospace;font-weight:600;padding:3px 10px;border-radius:5px;background:#fff;border:1px dashed #e0d4a0}
+.mp-exam .ex-prev.set{color:#2e8b57;border-color:#7cc77c;background:#f0faf0}
+.mp-class{padding:14px 18px;background:#f0faf0;border-bottom:1px solid #c0e0c0;font-size:12px;color:#2e5e2e;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mp-class strong{color:#1e4e1e;font-weight:600}
+.mp-class .auto-info{color:#3a7d3a;line-height:1.5}
+.mp-files .tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#e3f2fd;color:#1565c0;margin-right:6px;font-weight:600}
+.mp-files .tag.warn{background:#fff8e1;color:#f57f17}
+.mp-table-wrap{overflow-x:auto}
+table.mp{width:100%;border-collapse:collapse;font-size:12px}
+.mp th{padding:10px 12px;text-align:left;color:#6b7d95;font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e8ecf2;background:#f5f7fa}
+.mp td{padding:8px 12px;border-bottom:1px solid #f0f2f6;vertical-align:middle}
+.mp tr.gp-divider td{padding-top:14px;background:#fafbfd}
+.mp tr.has-map td{background:#f6fbf6}
+.mp tr.hidden-row td{background:#fff9f0}
+.mp .col-ref{font-family:'Courier New',monospace;color:#8896a8;font-weight:600;font-size:11px;width:50px;white-space:nowrap}
+.mp .col-key{font-weight:600;color:#3a4a5c;min-width:130px}
+.mp .col-key .g-tag{font-size:10px;color:#8896a8;font-weight:500;display:block;margin-top:1px}
+.mp .col-arrow{color:#cdd5e0;width:20px;text-align:center;font-size:14px}
+.mp select{width:100%;min-width:340px;padding:6px 8px;border:1px solid #dde3ec;border-radius:6px;background:#fff;font-family:inherit;font-size:12px;color:#3a4a5c;cursor:pointer}
+.mp select:focus{outline:none;border-color:#4a6aaf}
+.mp .transform-badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:10px;background:#fff3e0;color:#c98900;font-size:10px;font-weight:600}
+.lp{background:#fff;border:1px solid #dde3ec;border-radius:10px;padding:14px 16px;margin-bottom:18px;max-height:160px;overflow-y:auto;font-size:11px;font-family:'Courier New',monospace;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.ll{padding:2px 0}.lt{color:#b0b8c8;margin-right:8px}
+.li{color:#7a8a9e}.ls{color:#2e8b57}.lw{color:#d4930d}.le{color:#c0392b}
+.hb{margin-top:20px;padding:16px 20px;border-radius:10px;background:#fff;border:1px solid #dde3ec;font-size:12px;color:#7a8a9e;line-height:1.8;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.hb strong{color:#3a4a5c}
+.ft{text-align:center;padding:18px;font-size:11px;color:#a0aab8}
+.sp{display:inline-block;width:16px;height:16px;border:2px solid #3a5088;border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loadbar{background:#fff;border:1px solid #dde3ec;border-radius:10px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+</style>
+</head>
+<body>
+<div class="hdr"><div class="hdr-in">
+<div class="logo">📋</div>
+<div><h1>채점결과 → 가채점 양식 변환기</h1><p>채점프로그램 엑셀의 데이터를 학년별 가채점 양식에 자동 입력합니다</p></div>
+</div></div>
+
+<div class="ct">
+<div class="loadbar" id="loadbar">
+<div class="sp"></div><span style="color:#5a6e85;font-size:13px">라이브러리 로딩 중...</span></div>
+
+<div class="g2">
+<div class="cd"><div class="lb">Step 1 — 가채점 양식 (.xlsx)</div>
+<input type="file" id="formInput" accept=".xlsx" hidden onchange="onForm(event)">
+<button class="ub" id="formBtn" onclick="document.getElementById('formInput').click()">📁 가채점 양식 업로드</button></div>
+<div class="cd"><div class="lb">Step 2 — 채점결과 (복수 선택)</div>
+<input type="file" id="resultInput" accept=".xls,.xlsx" multiple hidden onchange="onResult(event)">
+<button class="ub" id="resultBtn" onclick="document.getElementById('resultInput').click()">📄 채점결과 엑셀 업로드</button></div>
+</div>
+
+<div class="mp-wrap" id="mpWrap" style="display:none">
+<div class="mp-head">
+<h3>Step 3 — 매핑 설정</h3>
+<div class="opts">
+<label class="chk"><input type="checkbox" id="chkShowAll" onchange="toggleShowAll(this.checked)"> 숨김 열 모두 보기</label>
+<button class="ab s" onclick="clearMapping()" style="padding:6px 14px;font-size:11px">초기화</button>
+<span id="mpStat" style="font-size:11px;color:#8896a8"></span>
+</div>
+</div>
+<div class="mp-meta">
+<span class="icon">💡</span><strong>채점결과 파일의 어느 열에서 정보를 가져올지 정확하게 선택해주세요.</strong><br>
+드롭다운에 표시되는 예시 값은 <strong id="mpPrevFn">-</strong>의 첫 학생 기준입니다.<br>
+매핑하지 않은 열·다른 시트·수식·서식은 모두 가채점 양식 원본 그대로 보존됩니다.
+</div>
+<div class="mp-exam">
+<strong>📋 A열 시험ID:</strong>
+<select id="examSel" onchange="onExamChange(this.value)">
+<option value="">[시험을 선택해주세요 — 선택 안 하면 A열은 비어있게 됩니다]</option>
+<option value="1-3">1학년 3월 → 1-3</option>
+<option value="1-6">1학년 6월 → 1-6</option>
+<option value="1-9">1학년 9월 → 1-9</option>
+<option value="1-10">1학년 10월 → 1-10</option>
+<option value="2-3">2학년 3월 → 2-3</option>
+<option value="2-6">2학년 6월 → 2-6</option>
+<option value="2-9">2학년 9월 → 2-9</option>
+<option value="2-10">2학년 10월 → 2-10</option>
+<option value="3-3">3학년 3월 → 3-3</option>
+<option value="3-5">3학년 5월 → 3-5</option>
+<option value="3-6">3학년 6월 → 3-6</option>
+<option value="3-7">3학년 7월 → 3-7</option>
+<option value="3-9">3학년 9월 → 3-9</option>
+<option value="3-10">3학년 10월 → 3-10</option>
+<option value="3-11">수능 → 3-11</option>
+</select>
+<span>→ A열에 입력될 값:</span>
+<span class="ex-prev" id="examPrev">(선택 안 됨)</span>
+</div>
+<div class="mp-class">
+<strong>📌 C열 반:</strong>
+<span class="auto-info">채점결과 파일명에서 자동으로 추출되어 모든 학생 행에 입력됩니다. (파일명에 "N반" 형식이 있어야 함)</span>
+</div>
+<div class="mp-files" id="mpFiles"></div>
+<div class="mp-table-wrap">
+<table class="mp"><thead>
+<tr><th>가채점 양식 열</th><th>가채점 양식 헤더</th><th></th><th>채점결과 파일에서 가져올 열</th></tr>
+</thead><tbody id="mpBody"></tbody></table>
+</div>
+</div>
+
+<div class="ar">
+<button class="ab p" id="bApply" onclick="doApply()" disabled>적용 & 다운로드</button>
+<span id="badges"></span>
+</div>
+
+<div class="lp" id="logp" style="display:none"></div>
+
+<div class="hb">
+<strong>사용법</strong><br>
+1. 가채점 양식 업로드 → 2. 채점결과 엑셀(들) 업로드 → 3. 매핑 설정 → 「적용 & 다운로드」<br><br>
+<strong>학생 매칭 없음:</strong> 채점결과 행 순서대로 가채점 양식의 데이터 영역(3행~)에 차례로 채워집니다<br>
+<strong>A열 시험ID:</strong> 매핑 카드의 「시험 선택」에서 시험을 고르면 학생 데이터가 있는 모든 행의 A열에 자동 코드값(예: 3-9)이 입력됩니다<br>
+<strong>C열 반:</strong> 채점결과 파일명에서 "N반" 형식을 찾아 자동으로 추출됩니다 (예: "학급별일람표_3학년_04반_.xls" → 4반)<br>
+<strong>괄호 자동 감지:</strong> 채점결과 값에 괄호가 있으면(예: "국어(화법과작문)") 괄호 안만 가져올지 묻습니다<br>
+<strong>숨김 열:</strong> 자동계산되는 열(표준점수·백분위·등급)과 매핑이 필요 없는 열은 기본으로 숨겨집니다. 「숨김 열 모두 보기」를 켜면 29개 열 모두 표시됩니다<br>
+<strong>보존:</strong> 매핑하지 않은 셀·다른 시트·ArrayFormula·VLOOKUP·서식 모두 가채점 양식 원본 그대로 유지됩니다
+</div>
+
+<div class="ft">보문고등학교 교육연구부 · 채점결과 → 가채점 양식 변환기</div>
+</div>
+
+<script>
+// ===== 상태 =====
+var formFile=null,formWb=null,formHeaders=[];
+var resultFiles=[];
+var mapping={};
+var showAll=false;
+var selectedExamId='';  // A열 시험ID (별도 처리)
+var libOk=false;
+
+// 기본으로 숨길 열 (자동계산되거나 매핑 필요 없는 열)
+var HIDDEN_COLS=new Set(['A','B','C','H','I','J','M','N','O','Q','S','V','W','X','AA','AB','AC']);
+
+// "선택" 헤더는 UI에서 "선택과목명"으로 표시
+function displayName(name){
+  if(name==='선택')return '선택과목명';
+  return name;
+}
+
+// ===== 라이브러리 체크 =====
+window.addEventListener('DOMContentLoaded',function(){chkLib()});
+function chkLib(){if(window.XLSX){libOk=true;document.getElementById('loadbar').style.display='none';upd()}else setTimeout(chkLib,200)}
+
+// ===== 로그 =====
+function log(m,t){var p=document.getElementById('logp');p.style.display='block';
+  var c=t==='s'?'ls':t==='w'?'lw':t==='e'?'le':'li';
+  p.innerHTML+='<div class="ll"><span class="lt">'+new Date().toLocaleTimeString()+'</span><span class="'+c+'">'+m+'</span></div>';
+  p.scrollTop=p.scrollHeight}
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+// ===== 가채점 양식 업로드 =====
+async function onForm(event){
+  var f=event.target.files[0];if(!f)return;
+  try{
+    formFile=f;
+    var buf=await f.arrayBuffer();
+    formWb=XLSX.read(buf,{type:'array',cellFormula:true});
+    if(!formWb.Sheets['성적데이터']){
+      log('✗ "성적데이터" 시트가 없습니다','e');
+      formFile=null;formWb=null;return;}
+    extractFormHeaders();
+    var b=document.getElementById('formBtn');b.textContent='✅ '+f.name;b.classList.add('ok');
+    log('✓ 가채점 양식 로드: '+f.name+' ('+formHeaders.length+'개 열)','s');
+    mapping={};
+    renderMapping();upd();
+  }catch(e){log('✗ 가채점 양식 읽기 실패: '+e.message,'e')}
+}
+
+function extractFormHeaders(){
+  var ws=formWb.Sheets['성적데이터'];
+  var range=XLSX.utils.decode_range(ws['!ref']);
+  formHeaders=[];
+  var groupMap={};
+  if(ws['!merges']){
+    for(var i=0;i<ws['!merges'].length;i++){
+      var m=ws['!merges'][i];
+      if(m.s.r===0&&m.e.r===0){
+        var v=ws[XLSX.utils.encode_cell({r:0,c:m.s.c})];
+        var lbl=v?v.v:'';
+        for(var c=m.s.c;c<=m.e.c;c++)groupMap[c]=lbl}}
+  }
+  for(var c=0;c<=range.e.c;c++){
+    if(!(c in groupMap)){
+      var v=ws[XLSX.utils.encode_cell({r:0,c:c})];
+      if(v&&v.v)groupMap[c]=v.v}}
+  for(var c=0;c<=range.e.c;c++){
+    var g=groupMap[c]||'';
+    var sub=ws[XLSX.utils.encode_cell({r:1,c:c})];
+    var subName=sub?String(sub.v):'';
+    if(!subName)continue;
+    var key=(g&&g!==subName)?g+'_'+subName:subName;
+    formHeaders.push({col:c,ref:XLSX.utils.encode_col(c),group:g,name:subName,key:key})}
+}
+
+// ===== 채점결과 업로드 =====
+async function onResult(event){
+  resultFiles=[];
+  var files=Array.from(event.target.files);
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    try{
+      var buf=await f.arrayBuffer();
+      var wb=XLSX.read(buf,{type:'array',cellFormula:false});
+      var sheetName=wb.SheetNames[0];
+      var ws=wb.Sheets[sheetName];
+      if(!ws||!ws['!ref'])continue;
+      var range=XLSX.utils.decode_range(ws['!ref']);
+      var headerRow=-1;
+      for(var r=0;r<=range.e.r;r++){
+        for(var c=0;c<=range.e.c;c++){
+          var v=ws[XLSX.utils.encode_cell({r:r,c:c})];
+          if(v&&v.v!==''&&v.v!==undefined&&v.v!==null){headerRow=r;break}}
+        if(headerRow>=0)break}
+      if(headerRow<0)continue;
+      var headers=[];
+      for(var c=0;c<=range.e.c;c++){
+        var v=ws[XLSX.utils.encode_cell({r:headerRow,c:c})];
+        headers.push({col:c,ref:XLSX.utils.encode_col(c),name:v?String(v.v):''})}
+      var firstRow=[];
+      for(var c=0;c<=range.e.c;c++){
+        var v=ws[XLSX.utils.encode_cell({r:headerRow+1,c:c})];
+        firstRow.push(v?v.v:'')}
+      var ban=extractBanFromFilename(f.name);
+      resultFiles.push({file:f,name:f.name,ban:ban,wb:wb,sheetName:sheetName,headerRow:headerRow,headers:headers,firstRow:firstRow,range:range})
+    }catch(e){log('✗ '+f.name+' 읽기 실패: '+e.message,'e')}
+  }
+  if(resultFiles.length){
+    var b=document.getElementById('resultBtn');b.textContent='✅ '+resultFiles.length+'개 파일 선택됨';b.classList.add('ok');
+    log('✓ 채점결과 '+resultFiles.length+'개 로드','s');
+  }
+  renderMapping();upd();
+}
+
+function extractBanFromFilename(name){
+  var m=name.match(/(\d+)\s*반/);
+  return m?parseInt(m[1]):null;
+}
+
+// ===== 매핑 UI 렌더링 =====
+function renderMapping(){
+  if(!formHeaders.length||!resultFiles.length){
+    document.getElementById('mpWrap').style.display='none';return}
+  document.getElementById('mpWrap').style.display='block';
+  document.getElementById('mpPrevFn').textContent=resultFiles[0].name;
+
+  var filesHtml='';
+  for(var i=0;i<resultFiles.length;i++){
+    var rf=resultFiles[i];
+    var cls=rf.ban===null?'tag warn':'tag';
+    var lbl=rf.ban!==null?rf.ban+'반':'반 미확인';
+    filesHtml+='<span class="'+cls+'">'+lbl+'</span> '+esc(rf.name)+'  ';
+  }
+  document.getElementById('mpFiles').innerHTML=filesHtml;
+
+  var rf=resultFiles[0];
+  var rows=[];
+  var prevGroup='';
+  for(var i=0;i<formHeaders.length;i++){
+    var h=formHeaders[i];
+    // A열(시험ID)·C열(반)은 매핑 UI에서 제외 — 별도 영역에서 자동 처리
+    if(h.ref==='A'||h.ref==='C')continue;
+    var current=mapping[h.col]||{};
+    var hasMap=!!current.source;
+    // 숨김 처리: HIDDEN_COLS + 시험ID가 1·2학년인 경우 T, Y열도 숨김
+    var isHidden=HIDDEN_COLS.has(h.ref);
+    if(selectedExamId&&(selectedExamId.indexOf('1-')===0||selectedExamId.indexOf('2-')===0)){
+      if(h.ref==='T'||h.ref==='Y')isHidden=true;
+    }
+    if(!showAll&&isHidden&&!hasMap)continue;
+
+    var divider=(h.group&&h.group!==prevGroup&&i>0)?' gp-divider':'';
+    var hasMapCls=hasMap?' has-map':'';
+    var hiddenCls=(isHidden&&hasMap)?' hidden-row':'';
+
+    var opts='<option value="">[채점결과 파일에서 해당 정보를 불러오지 않음]</option>';
+    opts+='<option value="__filename__"'+(current.source==='__filename__'?' selected':'')+'>[파일명에서 반 정보를 자동으로 가져옵니다]</option>';
+    for(var j=0;j<rf.headers.length;j++){
+      var rh=rf.headers[j];
+      var preview=rf.firstRow[rh.col];
+      if(preview===undefined||preview===null||preview==='')preview='(빈 값)';
+      var sel=current.source===rh.ref?' selected':'';
+      var hdrPart=rh.name?'헤더: '+esc(rh.name):'헤더 없음';
+      opts+='<option value="'+rh.ref+'"'+sel+'>'+rh.ref+'열에서 가져옵니다 — '+hdrPart+', 값: '+esc(String(preview))+'</option>';
+    }
+    var transformBadge=current.transform==='paren'?'<div class="transform-badge">괄호 안의 값만 가져옴</div>':'';
+
+    var dispName=displayName(h.name);
+    var keyDisplay='<strong>'+esc(dispName)+'</strong>';
+    if(h.group&&h.group!==h.name){
+      keyDisplay='<strong>'+esc(dispName)+'</strong><span class="g-tag">'+esc(h.group)+'</span>';
+    }
+
+    rows.push(
+      '<tr class="'+divider+hasMapCls+hiddenCls+'">'+
+      '<td class="col-ref">'+h.ref+'열</td>'+
+      '<td class="col-key">'+keyDisplay+'</td>'+
+      '<td class="col-arrow">←</td>'+
+      '<td><select onchange="setMapping('+h.col+', this.value)">'+opts+'</select>'+transformBadge+'</td>'+
+      '</tr>');
+    prevGroup=h.group;
+  }
+  document.getElementById('mpBody').innerHTML=rows.join('');
+  updateStat();
+}
+
+function setMapping(formCol,sourceRef){
+  if(!sourceRef){
+    delete mapping[formCol];
+    renderMapping();upd();return;
+  }
+  if(!mapping[formCol])mapping[formCol]={};
+  var prevSource=mapping[formCol].source;
+  mapping[formCol].source=sourceRef;
+
+  // 새 매핑이고 (또는 source 변경됨), __filename__이 아니면 괄호 감지
+  if(sourceRef!=='__filename__'&&sourceRef!==prevSource&&resultFiles.length){
+    var srcCol=XLSX.utils.decode_col(sourceRef);
+    var sampleVal=resultFiles[0].firstRow[srcCol];
+    if(typeof sampleVal==='string'){
+      var pm=sampleVal.match(/\(([^)]+)\)/);
+      if(pm){
+        var msg='이 값에는 괄호가 있습니다.\n\n'+
+                '  전체 값:    '+sampleVal+'\n'+
+                '  괄호 안만:  '+pm[1]+'\n\n'+
+                '[확인]을 누르면 괄호 안의 값만 가져옵니다.\n'+
+                '[취소]를 누르면 전체 값을 그대로 가져옵니다.';
+        if(confirm(msg)){
+          mapping[formCol].transform='paren';
+        }else{
+          mapping[formCol].transform=null;
+        }
+      }else{
+        mapping[formCol].transform=null;
+      }
+    }else{
+      mapping[formCol].transform=null;
+    }
+  }else if(sourceRef==='__filename__'){
+    mapping[formCol].transform=null;
+  }
+
+  renderMapping();upd();
+}
+
+function updateStat(){
+  var n=0;
+  for(var k in mapping){if(mapping[k].source)n++}
+  document.getElementById('mpStat').textContent=n+'개 매핑됨';
+}
+
+function toggleShowAll(on){
+  showAll=on;
+  renderMapping();
+}
+
+function onExamChange(val){
+  selectedExamId=val||'';
+  var prev=document.getElementById('examPrev');
+  if(selectedExamId){
+    prev.textContent=selectedExamId;
+    prev.classList.add('set');
+    log('시험ID 선택: '+selectedExamId,'i');
+  }else{
+    prev.textContent='(선택 안 됨)';
+    prev.classList.remove('set');
+  }
+  renderMapping();  // 시험ID에 따라 T/Y열 숨김 갱신
+}
+
+// ===== 자동 추천 =====
+function autoSuggest(){
+  if(!formHeaders.length||!resultFiles.length)return;
+  var rf=resultFiles[0];
+  var rhMap={};
+  for(var i=0;i<rf.headers.length;i++){
+    var rh=rf.headers[i];
+    var nm=String(rh.name||'').replace(/\s+/g,'');
+    if(nm)rhMap[nm]=rh.ref;
+  }
+  var synonyms={'이름':['성명','이름'],'번호':['번호']};
+  var n=0;
+  for(var i=0;i<formHeaders.length;i++){
+    var h=formHeaders[i];
+    var nm=h.name;
+    if(synonyms[nm]){
+      for(var j=0;j<synonyms[nm].length;j++){
+        var cand=synonyms[nm][j];
+        if(cand==='__filename__'){
+          mapping[h.col]={source:'__filename__'};n++;break;
+        }else if(rhMap[cand]){
+          mapping[h.col]={source:rhMap[cand]};n++;break;
+        }
+      }
+    }
+  }
+  renderMapping();upd();
+  log('✓ 자동 추천: '+n+'개 매핑됨 (반·번호·이름)','s');
+}
+
+function clearMapping(){
+  mapping={};
+  renderMapping();upd();
+  log('매핑 초기화','i');
+}
+
+// ===== 적용 =====
+function upd(){
+  var hasMapping=false;
+  for(var k in mapping){if(mapping[k].source){hasMapping=true;break}}
+  document.getElementById('bApply').disabled=!libOk||!formWb||!resultFiles.length||!hasMapping;
+}
+
+async function doApply(){
+  try{
+    log('적용 시작...','i');
+    document.getElementById('badges').innerHTML='';
+    var formBuf=await formFile.arrayBuffer();
+    var outWb=XLSX.read(formBuf,{type:'array',cellFormula:true});
+    var outWs=outWb.Sheets['성적데이터'];
+
+    var rowIdx=2;
+    var total=0;
+
+    for(var i=0;i<resultFiles.length;i++){
+      var rf=resultFiles[i];
+      var ws=rf.wb.Sheets[rf.sheetName];
+      var count=0;
+      for(var r=rf.headerRow+1;r<=rf.range.e.r;r++){
+        var hasAny=false;
+        for(var c=0;c<=rf.range.e.c;c++){
+          var v=ws[XLSX.utils.encode_cell({r:r,c:c})];
+          if(v&&v.v!==''&&v.v!==undefined&&v.v!==null){hasAny=true;break}}
+        if(!hasAny)continue;
+
+        for(var formCol in mapping){
+          var m=mapping[formCol];
+          if(!m.source)continue;
+          var val;
+          if(m.source==='__filename__'){
+            val=rf.ban;
+            if(val===null||val===undefined)continue;
+          }else{
+            var srcCol=XLSX.utils.decode_col(m.source);
+            var cell=ws[XLSX.utils.encode_cell({r:r,c:srcCol})];
+            val=cell?cell.v:'';
+          }
+          if(m.transform==='paren'&&typeof val==='string'){
+            var pm=val.match(/\(([^)]+)\)/);
+            if(pm)val=pm[1];
+          }
+          if(val===''||val===null||val===undefined)continue;
+
+          var targetRef=XLSX.utils.encode_cell({r:rowIdx,c:parseInt(formCol)});
+          if(typeof val==='number'){
+            outWs[targetRef]={t:'n',v:val};
+          }else if(typeof val==='boolean'){
+            outWs[targetRef]={t:'b',v:val};
+          }else{
+            var nstr=String(val).trim();
+            var n=parseFloat(nstr);
+            if(!isNaN(n)&&String(n)===nstr){
+              outWs[targetRef]={t:'n',v:n};
+            }else{
+              outWs[targetRef]={t:'s',v:String(val)};
+            }
+          }
+        }
+        // A열 시험ID 적용
+        if(selectedExamId){
+          outWs[XLSX.utils.encode_cell({r:rowIdx,c:0})]={t:'s',v:selectedExamId};
+        }
+        // C열 반 자동 입력 (파일명에서 추출)
+        if(rf.ban!==null&&rf.ban!==undefined){
+          outWs[XLSX.utils.encode_cell({r:rowIdx,c:2})]={t:'n',v:rf.ban};
+        }
+        rowIdx++;count++;total++;
+      }
+      log('  - '+rf.name+': '+count+'명','i');
+    }
+
+    var out=XLSX.write(outWb,{bookType:'xlsx',type:'array',cellFormula:true});
+    var blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download=formFile.name.replace(/\.xlsx$/i,'')+'_채점반영.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
+    log('✓ 총 '+total+'명 적용 완료','s');
+    document.getElementById('badges').innerHTML='<span style="color:#2e8b57;font-size:12px;margin-left:8px">✅ '+total+'명 적용</span>';
+  }catch(e){
+    log('✗ 적용 실패: '+e.message,'e');
+    console.error(e);
+  }
+}
+</script>
+</body>
+</html>
